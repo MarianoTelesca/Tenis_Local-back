@@ -17,6 +17,12 @@ app.get("/", (req, res) => {
     res.send("mensaje");
 } );
 
+// Código para evitar el error de CORS de seguridad cuando conectamos back con front
+const cors = require('cors');
+app.use(cors({
+    origin: 'http://localhost:5173'
+}));
+
 // Se incluyen las rutas que se van creando para todas las tablas
 app.use('/api', require("./src/routes/canchaRoute"));
 app.use('/api', require('./src/routes/usuarioRoute'));

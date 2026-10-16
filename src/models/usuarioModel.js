@@ -2,20 +2,21 @@ const pool = require('../../db');
 const bcrypt = require('bcrypt'); // Dependencia para el cifrado de contraseñas
 const dateHelper = require('../helpers/dateHelper'); // Helper para agregar la fecha en la Base de Datos
 
-//Funciones para la tabla Usuarios: CREATE, LOGIN.
+//Funciones para la tabla Usuarios: CREATE, LOGIN, FIND BY ID, DELETE.
+//Cambié todo lo que decía contraseña en el código por 'pass', para evitar la ñ
 
-//REVISAR BIEN CUALES SERÁN TODAS LAS COLUMNAS DE LA TABLA
 //*CREATE* Función para insertar nuevos registros en la base de datos
-exports.create = async ({ nombre, email, contraseña, is_admin }) => {
-    const contraseña_encriptada = await bcrypt.hash(contraseña, 10); // Encriptamos la contraseña
+exports.create = async ({ email, pass, is_admin = false }) => {
+    const pass_encriptada = await bcrypt.hash(pass, 10); // Encriptamos la contraseña
     const adminStatus = is_admin ? 1 : 0;
     const fecha_creacion = dateHelper.getCurrentDateTime();
-    const query = 'INSERT INTO usuarios (nombre, email, contraseña, is_admin, fecha_creacion) VALUES (?, ?, ?, ?, ?)';
-    await pool.query(query, [nombre, email, contraseña_encriptada, adminStatus, fecha_creacion]);
+    const query = 'INSERT INTO usuarios (email, pass, is_admin, fecha_creacion) VALUES (?, ?, ?, ?)';
+    const [resultado] = await pool.query(query, [email, pass_encriptada, adminStatus, fecha_creacion]);
+    return resultado;
 };
 
 //*LOGIN* Función para loguearse, comparando usuario y contraseña con la base de datos
-exports.login = async (email, contraseña_ingresada) => {
+exports.login = async (email, pass_ingresada) => {
     const query = 'SELECT * FROM usuarios WHERE email = ?';
     const [rows] = await pool.query(query, [email]);
     
@@ -23,11 +24,30 @@ exports.login = async (email, contraseña_ingresada) => {
     const usuario = rows[0];
     
     // Hay que comparar la contraseña ingresada con la de la BD (que ya está hasheada)
-    const is_contraseña_valida = await bcrypt.compare(contraseña_ingresada, usuario.contraseña);
+    const is_pass_valida = await bcrypt.compare(pass_ingresada, usuario.pass);
 
-    if (is_contraseña_valida) {
+    if (is_pass_valida) {
+        //Devolvemos el usuario si la contraseña es valida, y también borramos la contraseña para evitar que se filtre de alguna manera
+        delete usuario.pass;
         return usuario;
     } else {
         return null;
     }
+};
+
+//*FIND BY ID* Función para traer un registro especifico de la base de datos según el ID
+exports.findById = async (id) => {
+    try {
+        const query = 'SELECT * FROM usuarios WHERE id = ?';
+        const [rows] = await pool.query(query, [id]);
+        return rows[0];
+    }catch(error){
+        throw error;
+    }
+};
+
+//*DELETE* Función para eliminar un registro de la base de datos
+exports.delete = async (id) => {
+    const query = 'DELETE FROM usuarios WHERE id = ?';
+    await pool.query(query, [id]);
 };
