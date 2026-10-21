@@ -10,7 +10,7 @@ const pool = mysql.createPool({
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
-    port: 3306 // Revisar el puerto al encender XAMPP
+    port: 3307 // Revisar el puerto al encender XAMPP
 });
 
 module.exports = pool;

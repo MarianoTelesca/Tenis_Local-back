@@ -1,4 +1,6 @@
 const usuarioModel = require('../models/usuarioModel');
+const perfilModel = require('../models/perfilModel');
+const jwt = require('jsonwebtoken');
 
 // Funciones para la tabla Usuarios que ya están en Model: Store (create), Login (login), Destroy (delete).
 
@@ -15,6 +17,7 @@ exports.store = async (req, res) => {
 };
 
 // *LOGIN* llama a la función "Login" que compara usuario y contraseña ingresado con la base de datos e inicia sesión
+// *LOGIN* acá incluimos el llamado a la base, el chequeo, y en caso positivo agregamos el token, y confirmamos si tiene o no perfil creado para mandarle esa info al front.
 exports.login = async (req, res) => {
     try {
         const { email, pass } = req.body;
@@ -25,11 +28,27 @@ exports.login = async (req, res) => {
             return res.status(401).json({ success: false, message: 'Usuario/Contraseña invalido' });
         }
 
-        res.json({ 
-            success: true, 
+        const perfil = await perfilModel.findById(usuario.id); //buscamos por el id del usuario si tiene un perfil asociado
+        const tiene_perfil = perfil ? true : false; //si trae datos es true. Si es false necesita crear el perfil
+
+        const payload = { 
+            id: usuario.id, 
+            email: usuario.email, 
+            is_admin: usuario.is_admin 
+        };
+
+        // firmamos el token con nuestro token que está en el env, le ponemos una duración
+        const accessToken = jwt.sign(
+            payload, process.env.JWT_ACCESS_TOKEN_SECRET || 'clave_provisoria_si_no_hay_env', { expiresIn: '2h' } );
+
+        // devolvemos la respuesta agregando el token
+        res.status(200).json({
+            success: true,
             message: 'Usuario logueado',
+            token: accessToken,
             data: {
-                id: usuario.id
+                id: usuario.id,
+                perfilCompleto: tiene_perfil //le pasamos el true o false que consultamos arriba
             }
         });
     } catch (error) {
