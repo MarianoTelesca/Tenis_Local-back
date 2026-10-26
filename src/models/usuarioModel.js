@@ -2,7 +2,7 @@ const pool = require('../../db');
 const bcrypt = require('bcrypt'); // Dependencia para el cifrado de contraseñas
 const dateHelper = require('../helpers/dateHelper'); // Helper para agregar la fecha en la Base de Datos
 
-//Funciones para la tabla Usuarios: CREATE, LOGIN, FIND BY ID, DELETE.
+//Funciones para la tabla Usuarios: CREATE, LOGIN, FIND BY ID, FIND BY EMAIL, DELETE.
 //Cambié todo lo que decía contraseña en el código por 'pass', para evitar la ñ
 
 //*CREATE* Función para insertar nuevos registros en la base de datos
@@ -17,12 +17,8 @@ exports.create = async ({ email, pass, is_admin = false }) => {
 
 //*LOGIN* Función para loguearse, comparando usuario y contraseña con la base de datos
 exports.login = async (email, pass_ingresada) => {
-    const query = 'SELECT * FROM usuarios WHERE email = ?';
-    const [rows] = await pool.query(query, [email]);
-    
-    if (rows.length === 0) return null; // Si no existe el email devolvemos 'null
-    const usuario = rows[0];
-    
+    const usuario = await this.findByEmail(email);
+    if(!usuario){ return null; }
     // Hay que comparar la contraseña ingresada con la de la BD (que ya está hasheada)
     const is_pass_valida = await bcrypt.compare(pass_ingresada, usuario.pass);
 
@@ -44,6 +40,13 @@ exports.findById = async (id) => {
     }catch(error){
         throw error;
     }
+};
+
+exports.findByEmail = async (email) => {
+    const query = 'SELECT * FROM usuarios WHERE email = ?';
+    const [rows] = await pool.query(query, [email]);
+    
+    return rows.length > 0 ? rows[0] : null;
 };
 
 //*DELETE* Función para eliminar un registro de la base de datos

@@ -78,6 +78,14 @@ exports.destroy = async (req, res) => {
 // *SHOW* llama a la función "FindById" que busca un registro especifico de la base de datos según el ID
 exports.show = async (req, res) => {
     try {
+        // req.usuario.id viene directo del Token & req.params.id viene de la URL. Si no coinciden, lo rebotamos.
+        if (parseInt(id) !== req.usuario.id) {
+            return res.status(403).json({ 
+                success: false, 
+                message: 'Acceso denegado. No podés ver el perfil de otro jugador.' 
+            });
+        }
+        
         const { id } = req.params;
         const perfil = await perfilModel.findById(id);
 

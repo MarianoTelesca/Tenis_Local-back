@@ -8,6 +8,16 @@ const jwt = require('jsonwebtoken');
 exports.store = async (req, res) => {
     try {
         const { email, pass, is_admin } = req.body;
+
+        const usuarioExistente = await usuarioModel.findByEmail(email);
+        if (usuarioExistente) {
+            // Devolvemos error 400 si el mail ya estaba registrado en la bd
+            return res.status(400).json({ 
+                success: false, 
+                message: 'Ese correo electrónico ya está registrado.' 
+            });
+        }
+
         await usuarioModel.create({ email, pass, is_admin });
         res.json({ success: true, message: 'Usuario registrado con éxito' });
     } catch (error) {
