@@ -1,5 +1,6 @@
 const usuarioModel = require('../models/usuarioModel');
-const perfilModel = require('../models/perfilModel');
+const perfilJugadorModel = require('../models/perfilJugadorModel');
+const perfilClubModel = require('../models/perfilClubModel');
 const jwt = require('jsonwebtoken');
 
 // Funciones para la tabla Usuarios que ya están en Model: Store (create), Login (login), Destroy (delete).
@@ -7,7 +8,7 @@ const jwt = require('jsonwebtoken');
 // *STORE* llama a la función "Create" que inserta un registro nuevo en la base de datos
 exports.store = async (req, res) => {
     try {
-        const { email, pass, is_admin } = req.body;
+        const { email, pass, rol, is_admin } = req.body;
 
         const usuarioExistente = await usuarioModel.findByEmail(email);
         if (usuarioExistente) {
@@ -18,7 +19,7 @@ exports.store = async (req, res) => {
             });
         }
 
-        await usuarioModel.create({ email, pass, is_admin });
+        await usuarioModel.create({ email, pass, rol, is_admin });
         res.json({ success: true, message: 'Usuario registrado con éxito' });
     } catch (error) {
         console.error("Error en usuarioController.register:", error);
@@ -38,12 +39,19 @@ exports.login = async (req, res) => {
             return res.status(401).json({ success: false, message: 'Usuario/Contraseña invalido' });
         }
 
-        const perfil = await perfilModel.findById(usuario.id); //buscamos por el id del usuario si tiene un perfil asociado
+        let perfil = null;
+        if(usuario.rol == "jugador"){
+            perfil = await perfilJugadorModel.findById(usuario.id); //buscamos por el id del usuario si tiene un perfil asociado
+        }else{
+            perfil = await perfilClubModel.findById(usuario.id); //buscamos por el id del usuario si tiene un perfil asociado
+        }
+
         const tiene_perfil = perfil ? true : false; //si trae datos es true. Si es false necesita crear el perfil
 
         const payload = { 
             id: usuario.id, 
             email: usuario.email, 
+            rol: usuario.rol,
             is_admin: usuario.is_admin 
         };
 
@@ -58,6 +66,7 @@ exports.login = async (req, res) => {
             token: accessToken,
             data: {
                 id: usuario.id,
+                rol: usuario.rol,
                 perfilCompleto: tiene_perfil //le pasamos el true o false que consultamos arriba
             }
         });

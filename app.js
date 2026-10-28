@@ -22,7 +22,8 @@ app.get("/", (req, res) => {
 // Se incluyen las rutas que se van creando para todas las tablas
 app.use('/api', require("./src/routes/canchaRoute"));
 app.use('/api', require('./src/routes/usuarioRoute'));
-app.use('/api', require('./src/routes/perfilRoute'));
+app.use('/api', require('./src/routes/perfilJugadorRoute'));
+app.use('/api', require('./src/routes/perfilClubRoute'));
 
 // Personalización error 404
 app.use((req, res, next) => {

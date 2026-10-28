@@ -1,4 +1,4 @@
-const perfilModel = require('../models/perfilModel');
+const perfilClubModel = require('../models/perfilClubModel');
 
 // Por convención, hay algunos nombres establecidos para las funciones del controller
 // Funciones para la tabla Perfiles que ya están en Model: Index (all), Store (create), Update, Destroy (delete), Show (FindById).
@@ -6,10 +6,10 @@ const perfilModel = require('../models/perfilModel');
 // *INDEX* llama a la función "All" que trae todos los resultados de la tabla de la BD
 exports.index = async(req, res) => {
     try{
-        const results = await perfilModel.all();
+        const results = await perfilClubModel.all();
         res.json({success: true, results})
     }catch(error){
-        console.error("Error en perfilController.index:", error); 
+        console.error("Error en perfilClubController.index:", error); 
         res.status(500).json({ 
             success: false, 
             message: `Error en el controller: ${error.message}` 
@@ -20,11 +20,11 @@ exports.index = async(req, res) => {
 // *STORE* llama a la función "Create" que inserta un registro nuevo en la base de datos
 exports.store = async (req, res) => {
     try {
-        const { usuario_id, nombres, apellido, dni, fecha_nacimiento, sexo, nivel_tenis, ranking, ciudad, imagen_perfil, telefono } = req.body;
-        await perfilModel.create({ usuario_id, nombres, apellido, dni, fecha_nacimiento, sexo, nivel_tenis, ranking, ciudad, imagen_perfil, telefono });
+        const { usuario_id, nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil } = req.body;
+        await perfilClubModel.create({ usuario_id, nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil });
         res.json({ success: true, message: 'Registro creado con éxito' });
     } catch (error) {
-        console.error("Error en perfilController.store:", error); 
+        console.error("Error en perfilClubController.store:", error); 
         res.status(500).json({ 
             success: false, 
             message: `Error en el controller: ${error.message}` 
@@ -36,17 +36,17 @@ exports.store = async (req, res) => {
 exports.update = async (req, res) => {
     try {
         const { usuario_id } = req.params;
-        const { nombres, apellido, dni, fecha_nacimiento, sexo, nivel_tenis, ranking, ciudad, imagen_perfil, telefono } = req.body;
+        const { nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil } = req.body;
 
-        const perfil = await perfilModel.findById(usuario_id);
+        const perfil = await perfilClubModel.findById(usuario_id);
         if (!perfil) {
         return res.status(404).json({ success: false, message: 'Registro no encontrado' });
         }
 
-        await perfilModel.update(usuario_id, { nombres, apellido, dni, fecha_nacimiento, sexo, nivel_tenis, ranking, ciudad, imagen_perfil, telefono });
+        await perfilClubModel.update(usuario_id, { nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil });
         res.json({ success: true, message: 'Registro actualizado con éxito' });
     } catch (error) {
-        console.error("Error en perfilController.update:", error); 
+        console.error("Error en perfilClubController.update:", error); 
         res.status(500).json({ 
             success: false, 
             message: `Error en el controller: ${error.message}` 
@@ -59,15 +59,15 @@ exports.destroy = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const perfil = await perfilModel.findById(id);
+        const perfil = await perfilClubModel.findById(id);
         if (!perfil) {
         return res.status(404).json({ success: false, message: 'Registro no encontrado' });
         }
 
-        await perfilModel.delete(id);
+        await perfilClubModel.delete(id);
         res.json({ success: true, message: 'Registro eliminado con éxito' });
     } catch (error) {
-        console.error("Error en perfilController.destroy:", error); 
+        console.error("Error en perfilClubController.destroy:", error); 
         res.status(500).json({ 
             success: false, 
             message: `Error en el controller: ${error.message}` 
@@ -78,16 +78,16 @@ exports.destroy = async (req, res) => {
 // *SHOW* llama a la función "FindById" que busca un registro especifico de la base de datos según el ID
 exports.show = async (req, res) => {
     try {
+
         // req.usuario.id viene directo del Token & req.params.id viene de la URL. Si no coinciden, lo rebotamos.
+        const { id } = req.params;
         if (parseInt(id) !== req.usuario.id) {
             return res.status(403).json({ 
                 success: false, 
-                message: 'Acceso denegado. No podés ver el perfil de otro jugador.' 
+                message: 'Acceso denegado. No podés ver el perfil de otro Club.' 
             });
         }
-        
-        const { id } = req.params;
-        const perfil = await perfilModel.findById(id);
+        const perfil = await perfilClubModel.findById(id);
 
         if (!perfil) {
         return res.status(404).json({ success: false, message: 'Registro no encontrado' });
@@ -95,7 +95,7 @@ exports.show = async (req, res) => {
 
         res.json({ success: true, data: perfil });
     } catch (error) {
-        console.error("Error en perfilController.show:", error); 
+        console.error("Error en perfilClubController.show:", error); 
         res.status(500).json({ 
             success: false, 
             message: `Error en el controller: ${error.message}` 

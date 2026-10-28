@@ -6,12 +6,12 @@ const dateHelper = require('../helpers/dateHelper'); // Helper para agregar la f
 //Cambié todo lo que decía contraseña en el código por 'pass', para evitar la ñ
 
 //*CREATE* Función para insertar nuevos registros en la base de datos
-exports.create = async ({ email, pass, is_admin = false }) => {
+exports.create = async ({ email, pass, rol = "jugador", is_admin = false }) => {
     const pass_encriptada = await bcrypt.hash(pass, 10); // Encriptamos la contraseña
     const adminStatus = is_admin ? 1 : 0;
     const fecha_creacion = dateHelper.getCurrentDateTime();
-    const query = 'INSERT INTO usuarios (email, pass, is_admin, fecha_creacion) VALUES (?, ?, ?, ?)';
-    const [resultado] = await pool.query(query, [email, pass_encriptada, adminStatus, fecha_creacion]);
+    const query = 'INSERT INTO usuarios (email, pass, rol, is_admin, fecha_creacion) VALUES (?, ?, ?, ?, ?)';
+    const [resultado] = await pool.query(query, [email, pass_encriptada, rol, adminStatus, fecha_creacion]);
     return resultado;
 };
 
