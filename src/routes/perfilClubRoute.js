@@ -9,6 +9,7 @@ router.get("/perfilClub", perfilClubController.index);
 router.post("/perfilClub", requireAuth, perfilClubController.store);
 router.put("/perfilClub/:id", requireAuth, perfilClubController.update);
 router.delete("/perfilClub/:id", requireAuth, perfilClubController.destroy);
-router.get("/perfilClub/:id", requireAuth, perfilClubController.show);
+router.get("/miperfilClub/:id", requireAuth, perfilClubController.show);
+router.get("/perfilClub/detalles/:id", perfilClubController.showPublico);
 
 module.exports=router;

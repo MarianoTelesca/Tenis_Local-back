@@ -35,10 +35,10 @@ exports.store = async (req, res) => {
 // *UPDATE* llama a la función "Update" para actualizar un registro en la base de datos
 exports.update = async (req, res) => {
     try {
-        const { usuario_id } = req.params;
+        const { id } = req.params;
         const { nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil } = req.body;
 
-        const perfil = await perfilClubModel.findById(usuario_id);
+        const perfil = await perfilClubModel.findById(id);
         if (!perfil) {
         return res.status(404).json({ success: false, message: 'Registro no encontrado' });
         }
@@ -75,7 +75,7 @@ exports.destroy = async (req, res) => {
     }
 };
 
-// *SHOW* llama a la función "FindById" que busca un registro especifico de la base de datos según el ID
+// *SHOW* llama a la función "FindById" que busca un registro especifico de la base de datos según el ID, pero tenes que estar logueado
 exports.show = async (req, res) => {
     try {
 
@@ -87,6 +87,26 @@ exports.show = async (req, res) => {
                 message: 'Acceso denegado. No podés ver el perfil de otro Club.' 
             });
         }
+        const perfil = await perfilClubModel.findById(id);
+
+        if (!perfil) {
+        return res.status(404).json({ success: false, message: 'Registro no encontrado' });
+        }
+
+        res.json({ success: true, data: perfil });
+    } catch (error) {
+        console.error("Error en perfilClubController.show:", error); 
+        res.status(500).json({ 
+            success: false, 
+            message: `Error en el controller: ${error.message}` 
+        });
+    }
+};
+
+// *SHOW PUBLICO* al igual que Show, llama a "FindById" que busca un registro especifico de la base de datos según el ID
+exports.showPublico = async (req, res) => {
+    try {
+        const { id } = req.params;
         const perfil = await perfilClubModel.findById(id);
 
         if (!perfil) {
