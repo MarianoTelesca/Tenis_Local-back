@@ -1,0 +1,10 @@
+const express = require('express');
+const router = express.Router();
+const partidoController = require('../controllers/partidoController');
+const { requireAuth } = require('../middlewares/auth');
+
+
+router.get("/partidos", partidoController.index);
+router.post("/partidos", requireAuth, partidoController.store);
+
+module.exports=router;

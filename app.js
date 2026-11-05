@@ -24,6 +24,8 @@ app.use('/api', require("./src/routes/canchaRoute"));
 app.use('/api', require('./src/routes/usuarioRoute'));
 app.use('/api', require('./src/routes/perfilJugadorRoute'));
 app.use('/api', require('./src/routes/perfilClubRoute'));
+app.use('/api', require('./src/routes/partidoRoute'));
+//app.use('/api', require('./src/routes/postulacionRoute'));
 
 // Personalización error 404
 app.use((req, res, next) => {
