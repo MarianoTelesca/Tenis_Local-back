@@ -1,9 +1,5 @@
 const perfilJugadorModel = require('../models/perfilJugadorModel');
 
-// Por convención, hay algunos nombres establecidos para las funciones del controller
-// Funciones para la tabla Perfiles que ya están en Model: Index (all), Store (create), Update, Destroy (delete), Show (FindById).
-
-// *INDEX* llama a la función "All" que trae todos los resultados de la tabla de la BD
 exports.index = async(req, res) => {
     try{
         const results = await perfilJugadorModel.all();
@@ -17,10 +13,19 @@ exports.index = async(req, res) => {
     }
 }
 
-// *STORE* llama a la función "Create" que inserta un registro nuevo en la base de datos
 exports.store = async (req, res) => {
     try {
-        const { usuario_id, nombres, apellido, dni, fecha_nacimiento, sexo, nivel_tenis, ranking, ciudad, imagen_perfil, telefono } = req.body;
+        if (req.usuario.rol !== 'jugador') {
+            return res.status(403).json({ success: false, message: 'Acceso denegado. Solo usuarios con rol jugador pueden crear este perfil.' });
+        }
+
+        const usuario_id = req.usuario.id;
+        const perfilExistente = await perfilJugadorModel.findById(usuario_id);
+        if (perfilExistente) {
+            return res.status(400).json({ success: false, message: 'Este usuario ya tiene un perfil de jugador creado.' });
+        }
+
+        const { nombres, apellido, dni, fecha_nacimiento, sexo, nivel_tenis, ranking, ciudad, imagen_perfil, telefono } = req.body;
         await perfilJugadorModel.create({ usuario_id, nombres, apellido, dni, fecha_nacimiento, sexo, nivel_tenis, ranking, ciudad, imagen_perfil, telefono });
         res.json({ success: true, message: 'Registro creado con éxito' });
     } catch (error) {
@@ -34,16 +39,21 @@ exports.store = async (req, res) => {
 
 // *UPDATE* llama a la función "Update" para actualizar un registro en la base de datos
 exports.update = async (req, res) => {
-    try {
+    try {        
         const { id } = req.params;
-        const { nombres, apellido, dni, fecha_nacimiento, sexo, nivel_tenis, ranking, ciudad, imagen_perfil, telefono } = req.body;
+        
+        if (parseInt(id) !== req.usuario.id) {
+            return res.status(403).json({ success: false, message: 'Acceso denegado. No podés modificar el perfil de otro jugador.' });
+        }
 
         const perfil = await perfilJugadorModel.findById(id);
         if (!perfil) {
-        return res.status(404).json({ success: false, message: 'Registro no encontrado' });
+            return res.status(404).json({ success: false, message: 'Registro no encontrado' });
         }
 
-        await perfilJugadorModel.update(id, { nombres, apellido, dni, fecha_nacimiento, sexo, nivel_tenis, ranking, ciudad, imagen_perfil, telefono });
+        const { sexo, nivel_tenis, ranking, ciudad, imagen_perfil, telefono } = req.body;
+
+        await perfilJugadorModel.update(id, { nombres: perfil.nombres, apellido: perfil.apellido, dni: perfil.dni, fecha_nacimiento: perfil.fecha_nacimiento, sexo, nivel_tenis, ranking, ciudad, imagen_perfil, telefono });
         res.json({ success: true, message: 'Registro actualizado con éxito' });
     } catch (error) {
         console.error("Error en perfilJugadorController.update:", error); 
@@ -58,6 +68,10 @@ exports.update = async (req, res) => {
 exports.destroy = async (req, res) => {
     try {
         const { id } = req.params;
+
+        if (parseInt(id) !== req.usuario.id) {
+            return res.status(403).json({ success: false, message: 'Denegado. No podés eliminar el perfil de otro jugador.' });
+        }
 
         const perfil = await perfilJugadorModel.findById(id);
         if (!perfil) {

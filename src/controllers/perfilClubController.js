@@ -1,9 +1,5 @@
 const perfilClubModel = require('../models/perfilClubModel');
 
-// Por convención, hay algunos nombres establecidos para las funciones del controller
-// Funciones para la tabla Perfiles que ya están en Model: Index (all), Store (create), Update, Destroy (delete), Show (FindById).
-
-// *INDEX* llama a la función "All" que trae todos los resultados de la tabla de la BD
 exports.index = async(req, res) => {
     try{
         const results = await perfilClubModel.all();
@@ -17,10 +13,19 @@ exports.index = async(req, res) => {
     }
 }
 
-// *STORE* llama a la función "Create" que inserta un registro nuevo en la base de datos
 exports.store = async (req, res) => {
     try {
-        const { usuario_id, nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil } = req.body;
+        if (req.usuario.rol !== 'club') {
+            return res.status(403).json({ success: false, message: 'Acceso denegado. Solo usuarios con rol club pueden crear este perfil.'});
+        }
+
+        const usuario_id = req.usuario.id;
+        const perfilExistente = await perfilClubModel.findById(usuario_id);
+        if (perfilExistente) {
+            return res.status(400).json({ success: false, message: 'Este usuario ya tiene un perfil de club creado.'});
+        }
+
+        const { nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil } = req.body;
         await perfilClubModel.create({ usuario_id, nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil });
         res.json({ success: true, message: 'Registro creado con éxito' });
     } catch (error) {
@@ -32,10 +37,13 @@ exports.store = async (req, res) => {
     }
 };
 
-// *UPDATE* llama a la función "Update" para actualizar un registro en la base de datos
 exports.update = async (req, res) => {
     try {
         const { id } = req.params;
+
+        if (parseInt(id) !== req.usuario.id) {
+            return res.status(403).json({ success: false, message: 'Denegado. No podés modificar el perfil de otro club.' });
+        }
         const { nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil } = req.body;
 
         const perfil = await perfilClubModel.findById(id);
@@ -43,7 +51,7 @@ exports.update = async (req, res) => {
         return res.status(404).json({ success: false, message: 'Registro no encontrado' });
         }
 
-        await perfilClubModel.update(usuario_id, { nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil });
+        await perfilClubModel.update(id, { nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil });
         res.json({ success: true, message: 'Registro actualizado con éxito' });
     } catch (error) {
         console.error("Error en perfilClubController.update:", error); 
@@ -54,10 +62,13 @@ exports.update = async (req, res) => {
     }
 };
 
-// *DESTROY* llama a la función "Delete" para eliminar un registro de la base de datos
 exports.destroy = async (req, res) => {
     try {
         const { id } = req.params;
+
+        if (parseInt(id) !== req.usuario.id) {
+            return res.status(403).json({ success: false, message: 'Denegado. No podés eliminar el perfil de otro club.' });
+        }
 
         const perfil = await perfilClubModel.findById(id);
         if (!perfil) {

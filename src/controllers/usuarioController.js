@@ -3,23 +3,35 @@ const perfilJugadorModel = require('../models/perfilJugadorModel');
 const perfilClubModel = require('../models/perfilClubModel');
 const jwt = require('jsonwebtoken');
 
-// Funciones para la tabla Usuarios que ya están en Model: Store (create), Login (login), Destroy (delete).
-
-// *STORE* llama a la función "Create" que inserta un registro nuevo en la base de datos
 exports.store = async (req, res) => {
     try {
-        const { email, pass, rol, is_admin } = req.body;
+        const { email, pass, rol } = req.body;
+        
+        if (!email || !pass) {
+            return res.status(400).json({ success: false, message: 'Mail y la contraseña son obligatorios.'});
+        }
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            return res.status(400).json({ success: false, message: 'El formato del correo electrónico no es válido.'});
+        }
+
+        if (pass.length < 6) {
+            return res.status(400).json({ success: false, message: 'La contraseña debe tener al menos 6 caracteres.' });
+        }
+
+        const rolAsignado = rol || 'jugador';
+        const rolesPermitidos = ['jugador', 'club'];
+        if (!rolesPermitidos.includes(rolAsignado)) {
+            return res.status(400).json({ success: false, message: 'Rol inválido. Debe ser jugador o club.' });
+        }
 
         const usuarioExistente = await usuarioModel.findByEmail(email);
         if (usuarioExistente) {
-            // Devolvemos error 400 si el mail ya estaba registrado en la bd
-            return res.status(400).json({ 
-                success: false, 
-                message: 'Ese correo electrónico ya está registrado.' 
-            });
+            return res.status(400).json({ success: false, message: 'Ese correo electrónico ya está registrado.' });
         }
 
-        await usuarioModel.create({ email, pass, rol, is_admin });
+        await usuarioModel.create({ email, pass, rol: rolAsignado, is_admin: false });
         res.json({ success: true, message: 'Usuario registrado con éxito' });
     } catch (error) {
         console.error("Error en usuarioController.register:", error);
@@ -27,8 +39,6 @@ exports.store = async (req, res) => {
     }
 };
 
-// *LOGIN* llama a la función "Login" que compara usuario y contraseña ingresado con la base de datos e inicia sesión
-// *LOGIN* acá incluimos el llamado a la base, el chequeo, y en caso positivo agregamos el token, y confirmamos si tiene o no perfil creado para mandarle esa info al front.
 exports.login = async (req, res) => {
     try {
         const { email, pass } = req.body;
@@ -76,10 +86,13 @@ exports.login = async (req, res) => {
     }
 };
 
-// *DESTROY* llama a la función "Delete" para eliminar un registro de la base de datos
 exports.destroy = async (req, res) => {
     try {
         const { id } = req.params;
+
+        if (req.usuario.id !== Number(id)) {
+            return res.status(403).json({ success: false, message: 'Denegado. No tenés permisos para eliminar esta cuenta.'});
+        }
 
         const usuario = await usuarioModel.findById(id);
         if (!usuario) {
