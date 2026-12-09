@@ -44,14 +44,14 @@ exports.update = async (req, res) => {
         if (parseInt(id) !== req.usuario.id) {
             return res.status(403).json({ success: false, message: 'Denegado. No podés modificar el perfil de otro club.' });
         }
-        const { nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil } = req.body;
+        const { nombre, telefono, horario_apertura, horario_cierre, servicios_extra } = req.body;
 
         const perfil = await perfilClubModel.findById(id);
         if (!perfil) {
         return res.status(404).json({ success: false, message: 'Registro no encontrado' });
         }
 
-        await perfilClubModel.update(id, { nombre, direccion, ciudad, telefono, cantidad_canchas, horario_apertura, horario_cierre, servicios_extra, foto_perfil });
+        await perfilClubModel.update(id, { nombre, telefono, horario_apertura, horario_cierre, servicios_extra });
         res.json({ success: true, message: 'Registro actualizado con éxito' });
     } catch (error) {
         console.error("Error en perfilClubController.update:", error); 

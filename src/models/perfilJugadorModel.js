@@ -1,7 +1,5 @@
 const pool = require('../../db');
 
-//Funciones para la tabla Perfiles_Jugador: ALL, CREATE, UPDATE, DELETE, FINDBYID.
-
 //*ALL* Función para traer todos los resultados de la base de datos
 exports.all = async() => {
     const query = `SELECT * FROM perfiles_jugador`
@@ -40,11 +38,10 @@ exports.delete = async (id) => {
 //*FIND BY ID* Función para traer un registro especifico de la base de datos según el ID
 exports.findById = async (id) => {
     try {
-        const query = 'SELECT * FROM perfiles_jugador WHERE usuario_id = ?';
+        const query = `SELECT pj.*, u.email AS email FROM perfiles_jugador pj INNER JOIN usuarios u ON pj.usuario_id = u.id WHERE pj.usuario_id = ?`;
         const [rows] = await pool.query(query, [id]);
         return rows[0];
     }catch(error){
         throw error;
     }
-
 };
