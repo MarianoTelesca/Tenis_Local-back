@@ -38,3 +38,33 @@ exports.findByCreador = async (req, res) => { // FindByCreador
         res.status(500).json({ success: false, message: `Error en el controller: ${error.message}` });
     }
 };
+
+exports.cancelarPartido = async (req, res) => {
+    try {
+        const idPartido = req.params.id;
+        const usuarioId = req.usuario.id;
+        const partido = await partidoModel.obtenerPartidoConPostulaciones(idPartido);
+
+        if (!partido) {
+            return res.status(404).json({ ok: false, mensaje: 'El partido no existe.' });
+        }
+
+        if (partido.creador_id !== usuarioId) {
+            return res.status(403).json({ ok: false, mensaje: 'No tenés permiso para cancelar este partido.' });
+        }
+
+        if (partido.estado === 'cancelado') {
+            return res.status(400).json({ ok: false, mensaje: 'Este partido ya se encuentra cancelado.' });
+        }
+
+        if (partido.aceptadas_count > 0) {
+            return res.status(409).json({ ok: false, mensaje: 'No podés cancelar el partido porque ya hay postulaciones aceptadas.'});
+        }
+
+        const rechazadas = await partidoModel.cancelarPartido(idPartido);
+        return res.json({ ok: true, mensaje: rechazadas > 0 ? `Partido cancelado. Se rechazaron automáticamente ${rechazadas} postulación(es) pendiente(s).` : 'Partido cancelado correctamente.'});
+    } catch (error) {
+        console.error('Error al cancelar partido:', error);
+        return res.status(500).json({ ok: false, mensaje: 'Error interno al cancelar el partido.' });
+    }
+};

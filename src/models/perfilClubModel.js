@@ -1,7 +1,7 @@
 const pool = require('../../db');
 
 exports.all = async() => {
-    const query = `SELECT * FROM perfiles_club`
+    const query = `SELECT pc.*, COUNT(c.id_cancha) AS cant_canchas, GROUP_CONCAT(DISTINCT c.superficie) AS superficies, MIN(c.precio_hora) AS precio_min, MAX(c.precio_hora) AS precio_max FROM perfiles_club pc LEFT JOIN canchas c ON pc.usuario_id = c.usuario_id GROUP BY pc.usuario_id`
 
     try{
         const [results] = await pool.query(query);

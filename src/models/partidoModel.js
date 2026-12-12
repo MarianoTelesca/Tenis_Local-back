@@ -1,17 +1,10 @@
 const pool = require('../../db');
 const dateHelper = require('../helpers/dateHelper');
 
-//id_partido, creador_id, titulo, fecha_hora, tipo_partido, cupos_totales, nivel_requerido, superficie, club_id, ubicacion_texto, estado, creado_en
-
 exports.all = async() => {
-    // join para traer el nombre del creador del partido y el nombre del club donde se jugaría
-    const query = `
-        SELECT p.*, 
-            CONCAT(pj.nombres, ' ', pj.apellido) AS nombre_creador, pc.nombre AS nombre_club
-        FROM partidos p
-        JOIN perfiles_jugador pj ON p.creador_id = pj.usuario_id
-        LEFT JOIN perfiles_club pc ON p.club_id = pc.usuario_id
-        ORDER BY p.fecha_hora ASC`;
+    const query = `SELECT p.*, CONCAT(pj.nombres, ' ', pj.apellido) AS nombre_creador, pc.nombre AS nombre_club
+        FROM partidos p JOIN perfiles_jugador pj ON p.creador_id = pj.usuario_id LEFT JOIN perfiles_club pc ON p.club_id = pc.usuario_id
+        WHERE p.fecha_hora >= NOW()`;
 
     try{
         const [results] = await pool.query(query);
@@ -40,5 +33,26 @@ exports.findByCreador = async (creador_id) => {
         return results;
     } catch (error) {
         throw error;
+    }
+};
+
+exports.obtenerPartidoConPostulaciones = async (idPartido) => {
+    const [rows] = await pool.query(`SELECT p.*, (SELECT COUNT(*) FROM postulaciones pos WHERE pos.partido_id = p.id_partido AND pos.estado = 'aceptada') AS aceptadas_count FROM partidos p WHERE p.id_partido = ?`, [idPartido] );
+    return rows[0] || null;
+};
+
+exports.cancelarPartido = async (idPartido) => {
+    const connection = await pool.getConnection();
+    try {
+        await connection.beginTransaction();
+        await connection.query(`UPDATE partidos SET estado = 'cancelado' WHERE id_partido = ?`, [idPartido] );
+        const [resPostulaciones] = await connection.query(`UPDATE postulaciones SET estado = 'rechazada' WHERE partido_id = ? AND estado = 'pendiente'`, [idPartido] );
+        await connection.commit();
+        return resPostulaciones.affectedRows;
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
     }
 };
