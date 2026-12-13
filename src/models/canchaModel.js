@@ -1,8 +1,5 @@
 const pool = require('../../db');
 
-//Funciones para la tabla Canchas: CREATE, FINDBYCLUBID, FINDBYID, UPDATE, DELETE.
-
-//*CREATE* Función para insertar nuevos registros en la base de datos
 exports.create = async ({ usuario_id, nombre, superficie, techada, iluminacion, estado, precio_hora, creado_en }) => {
     try{
         const query = 'INSERT INTO canchas (usuario_id, nombre, superficie, techada, iluminacion, estado, precio_hora, creado_en) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
@@ -34,14 +31,26 @@ exports.findById = async (id_cancha) => {
     }
 };
 
-//*UPDATE* Función para actualizar registros en la base de datos
-exports.update = async (id_cancha, { nombre, superficie, techada, iluminacion, estado, precio_hora }) => {
-    const query = 'UPDATE canchas SET nombre = ?, superficie = ?, techada = ?, iluminacion = ?, estado = ?, precio_hora = ? WHERE id_cancha = ?';
-    await pool.query(query, [nombre, superficie, techada, iluminacion, estado, precio_hora, id_cancha]);
+exports.update = async (id_cancha, usuario_id, { nombre, techada, iluminacion, precio_hora }) => {
+    try {
+        const query = 'UPDATE canchas SET nombre = ?, techada = ?, iluminacion = ?, precio_hora = ? WHERE id_cancha = ? AND usuario_id = ?';
+        const [resultado] = await pool.query(query, [nombre, precio_hora, iluminacion ? 1 : 0, techada ? 1 : 0, id_cancha, usuario_id ]);
+        return resultado;
+    } catch (error) {
+        throw error;
+    }
 };
 
-//*DELETE* Función para eliminar un registro de la base de datos
-exports.delete = async (id_cancha) => {
-    const query = 'DELETE FROM canchas WHERE id_cancha = ?';
-    await pool.query(query, [id_cancha]);
-};
+exports.inhabilitar = async (id_cancha, usuario_id, nuevoEstado) => {
+    const queryUpdate = 'UPDATE canchas SET estado = ? WHERE id_cancha = ? AND usuario_id = ?';
+    const [result] = await pool.query(queryUpdate, [nuevoEstado, id_cancha, usuario_id]);
+
+    let reservasFuturas = 0;
+    if (nuevoEstado === 'Inactiva') {
+        const queryCount = `SELECT COUNT(*) AS total FROM reservas WHERE cancha_id = ? AND estado IN ('pendiente', 'confirmada') AND fecha_hora_inicio >= NOW()`;
+        const [rows] = await pool.query(queryCount, [id_cancha]);
+        reservasFuturas = rows[0].total;
+    }
+
+    return { affectedRows: result.affectedRows, reservasFuturas };
+}

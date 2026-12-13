@@ -8,6 +8,6 @@ router.post("/canchas", requireAuth, canchaController.store);
 router.get("/canchas/club/:usuario_id", canchaController.findByClubId)
 router.get("/canchas/:id_cancha", requireAuth, canchaController.show);
 router.put("/canchas/:id_cancha", requireAuth, canchaController.update);
-router.delete("/canchas/:id_cancha", requireAuth, canchaController.destroy);
+router.put("/canchas/inhabilitar/:id_cancha", requireAuth, canchaController.inhabilitar);
 
 module.exports=router;

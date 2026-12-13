@@ -1,9 +1,6 @@
 const canchaModel = require('../models/canchaModel');
 
-// Funciones para la tabla Canchas que ya están en Model: Index (all), Store (create), Update, Destroy (delete), Show (FindById).
-
-// *STORE* llama a la función "Create" que inserta un registro nuevo en la base de datos
-exports.store = async (req, res) => {
+exports.store = async (req, res) => { // función "Create"
     try {
         const usuario_id = req.usuario.id;
         const { nombre, superficie, techada, iluminacion, estado, precio_hora, creado_en } = req.body;
@@ -50,53 +47,49 @@ exports.show = async (req, res) => {
     }
 };
 
-// *UPDATE* llama a la función "Update" para actualizar un registro en la base de datos
-exports.update = async (req, res) => {
+exports.update = async (req, res) => { // función "Update"
     try {
         const { id_cancha } = req.params;
-        const { nombre, superficie, techada, iluminacion, estado, precio_hora } = req.body;
+        const usuario_id = req.usuario.id;
+        const { nombre, techada, iluminacion, precio_hora } = req.body;
+
+        if (!nombre || !precio_hora || Number(precio_hora) <= 0) { return res.status(400).json({ success: false, message: 'El nombre y un precio válido son obligatorios.' }); }
 
         const cancha = await canchaModel.findById(id_cancha);
-        if (!cancha) {
-        return res.status(404).json({ success: false, message: 'Registro no encontrado' });
-        }
+        if (!cancha) { return res.status(404).json({ success: false, message: 'Registro no encontrado' }); }
+        if (String(cancha.usuario_id) !== String(req.usuario.id)) { return res.status(403).json({ success: false, message: 'No tenés permiso para editar esta cancha' }); }
 
-        if (cancha.usuario_id !== req.usuario.id) {
-            return res.status(403).json({ success: false, message: 'No tenés permiso para editar esta cancha' });
-        }
-
-        await canchaModel.update(id_cancha, { nombre, superficie, techada, iluminacion, estado, precio_hora });
-        res.json({ success: true, message: 'Registro actualizado con éxito' });
+        await canchaModel.update(id_cancha, usuario_id, { nombre, techada, iluminacion, precio_hora, });
+        res.json({ success: true, message: 'Cancha actualizada correctamente',
+            data: { id_cancha: Number(id_cancha), nombre, techada: techada ? 1 : 0, iluminacion: iluminacion ? 1 : 0, precio_hora: Number(precio_hora) }
+        });
     } catch (error) {
         console.error("Error en canchaController.update:", error); 
-        res.status(500).json({ 
-            success: false, 
-            message: `Error en el controller: ${error.message}` 
-        });
+        res.status(500).json({ success: false, message: `Error en el controller: ${error.message}` });
     }
-};
+}
 
-// *DESTROY* llama a la función "Delete" para eliminar un registro de la base de datos
-exports.destroy = async (req, res) => {
+exports.inhabilitar = async (req, res) => { // función "Inhabilitar"
     try {
         const { id_cancha } = req.params;
+        const usuario_id = req.usuario.id;
+        const { estado } = req.body;
+
+        if (!['Disponible', 'Inactiva'].includes(estado)) { return res.status(400).json({ success: false, message: 'Estado inválido.' }); }
 
         const cancha = await canchaModel.findById(id_cancha);
-        if (!cancha) {
-        return res.status(404).json({ success: false, message: 'Registro no encontrado' });
-        }
+        if (!cancha) { return res.status(404).json({ success: false, message: 'Registro no encontrado.' }); }
+        if (String(cancha.usuario_id) !== String(usuario_id)) { return res.status(403).json({ success: false, message: 'No tenés permiso para modificar esta cancha.' }); }
 
-        if (cancha.usuario_id !== req.usuario.id) {
-            return res.status(403).json({ success: false, message: 'No tenés permiso para eliminar esta cancha' });
-        }
+        const { reservasFuturas } = await canchaModel.inhabilitar(id_cancha, usuario_id, estado);
 
-        await canchaModel.delete(id_cancha);
-        res.json({ success: true, message: 'Registro eliminado con éxito' });
+        let mensaje = 'La cancha volvió a estar disponible para recibir reservas.';
+        if (estado === 'Inactiva') {
+            mensaje = reservasFuturas > 0 ? `Tenés ${reservasFuturas} ${reservasFuturas === 1 ? 'reserva ya tomada que debés cumplir' : 'reservas ya tomadas que debés cumplir'}. A partir de ahora no se podrán tomar nuevos turnos en esta cancha hasta que la rehabilites.` : 'A partir de ahora no se podrán tomar nuevos turnos en esta cancha hasta que la rehabilites.';
+        }
+        res.json({ success: true, message: mensaje, data: { id_cancha: Number(id_cancha), estado } });
     } catch (error) {
-        console.error("Error en canchaController.destroy:", error); 
-        res.status(500).json({ 
-            success: false, 
-            message: `Error en el controller: ${error.message}` 
-        });
+        console.error("Error en canchaController.cambiarEstado:", error);
+        res.status(500).json({ success: false, message: `Error en el controller: ${error.message}` });
     }
 };
