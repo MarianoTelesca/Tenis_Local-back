@@ -47,9 +47,22 @@ exports.findByPartido = async (id) => {
 
 exports.updateEstado = async (id_postulacion, estado) => {
     try {
-        const query = 'UPDATE postulaciones SET estado = ? WHERE id_postulacion = ?';
-        const [result] = await pool.query(query, [estado, id_postulacion]);
-        return result;
+        const [rows] = await pool.query('SELECT partido_id, estado FROM postulaciones WHERE id_postulacion = ?', [id_postulacion]);
+        if (rows.length === 0) { throw new Error('Postulación no encontrada'); }
+        const postulacion = rows[0];
+
+        await pool.query('UPDATE postulaciones SET estado = ? WHERE id_postulacion = ?', [estado, id_postulacion]);
+
+        let partidoActualizado = null;
+        if (estado === 'aceptada' && postulacion.estado !== 'aceptada') {
+            await pool.query('UPDATE partidos SET cupos_totales = GREATEST(cupos_totales - 1, 0) WHERE id_partido = ?', [postulacion.partido_id]);
+            await pool.query("UPDATE partidos SET estado = 'completo' WHERE id_partido = ? AND cupos_totales <= 0", [postulacion.partido_id]);
+
+            const [partidoRows] = await pool.query('SELECT id_partido, cupos_totales, estado FROM partidos WHERE id_partido = ?', [postulacion.partido_id]);
+            partidoActualizado = partidoRows[0];
+        }
+
+        return { id_postulacion: Number(id_postulacion), estado, partido: partidoActualizado };
     } catch (error) {
         throw error;
     }

@@ -38,13 +38,13 @@ exports.findByPartido = async (req, res) => {
 };
 
 exports.updateEstado = async (req, res) => {
-    try {
+try {
         const { id_postulacion } = req.params;
         const { estado } = req.body;
-        await postulacionModel.updateEstado(id_postulacion, estado);
-        res.json({ success: true, message: 'Estado actualizado' });
+        const resultado = await postulacionModel.updateEstado(id_postulacion, estado);
+        res.json({ success: true, message: 'Estado actualizado', data: resultado });
     } catch (error) {
-        console.error("Error en postulacionController.show:", error); 
+        console.error("Error en postulacionController.updateEstado:", error); 
         res.status(500).json({ success: false, message: `Error en el controller: ${error.message}` });
     }
 };
